@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Clicker Game V9.2 — Particles & Rebirth!</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
+  :root{
+    --bg1:#071027; --bg2:#071a33;
+    --accent1:#58a6ff; --accent2:#9b6bff;
+    --glass: rgba(255,255,255,0.03);
+    --neon: 0 8px 30px rgba(90,115,255,0.18);
+  }
+
+  * { box-sizing:border-box; }
+  html,body{height:100%;margin:0;font-family:Inter,Arial,system-ui;background:
+    radial-gradient(circle at 10% 10%, rgba(90,115,255,0.06), transparent 40%),
+    linear-gradient(180deg,var(--bg1),var(--bg2)); color:#e6f6ff; -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:980px;margin:12px auto;padding:12px;}
+
+  header{display:flex;flex-direction:column;gap:8px;align-items:center}
+  h1{margin:0;font-size:20px;letter-spacing:-0.02em;color:#bfe5ff;text-shadow:0 6px 20px rgba(80,140,255,0.08)}
+  .lead{opacity:.75;font-size:13px}
+
+  .status {
+    width:100%;
+    margin-top:8px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding:12px;border-radius:12px;box-shadow:var(--neon);
+    display:flex;flex-direction:column;gap:8px;align-items:center;
+  }
+
+  .top-controls{display:flex;gap:8px;width:100%;max-width:560px}
+  .btn {
+    flex:1;
+    background:linear-gradient(90deg,var(--accent1),var(--accent2));
+    border:0;color:#021428;font-weight:800;padding:12px 14px;border-radius:10px;cursor:pointer;
+    box-shadow:0 8px 24px rgba(90,115,255,0.14);
+    font-size:15px;
+  }
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#dff4ff;box-shadow:none}
+
+  .container{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  @media(min-width:820px){ .container{flex-direction:row;align-items:flex-start} }
+
+  .panel{
+    background:var(--glass);border-radius:12px;padding:12px;box-shadow:var(--neon);flex:1;
+  }
+  .panel.sm{width:360px;flex:0 0 360px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;margin:8px 0;background:rgba(255,255,255,0.02);gap:8px;flex-wrap:wrap}
+  .muted{opacity:.8;font-size:13px}
+  .small{font-size:13px;color:rgba(230,240,255,0.9)}
+  .price{font-weight:700;background:rgba(0,0,0,0.12);padding:6px 8px;border-radius:8px}
+
+  /* particle coin */
+  .particle {
+    position:absolute;
+    pointer-events:none;
+    font-size:16px;
+    transform-origin:center;
+    animation:partMove 900ms cubic-bezier(.2,.8,.2,1) forwards;
+    text-shadow:0 6px 12px rgba(0,0,0,0.5);
+  }
+  @keyframes partMove{
+    0%{opacity:1; transform: translateY(0) scale(1) rotate(0deg);}
+    100%{opacity:0; transform: translateY(-120px) scale(1.4) rotate(360deg);}
+  }
+
+  /* blue flash */
+  .flash {
+    position:absolute;
+    width:24px;height:24px;border-radius:50%;
+    background: radial-gradient(circle, rgba(120,180,255,0.95), rgba(60,130,255,0.6));
+    pointer-events:none; filter:blur(6px);
+    animation:flashAnim 450ms ease-out forwards;
+  }
+  @keyframes flashAnim{
+    0% {opacity:1; transform:scale(1);}
+    100% {opacity:0; transform:scale(3);}
+  }
+
+  /* rebirth banner */
+  .rebirth-banner {
+    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.9);
+    background:linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+    padding:22px 28px;border-radius:14px;box-shadow:0 18px 60px rgba(80,120,255,0.18);
+    color:#071428;text-align:center;font-weight:800;font-size:20px; z-index:9999;
+    opacity:0; pointer-events:none;
+  }
+  .rebirth-banner.show { animation:rebirthShow 1800ms forwards; }
+  @keyframes rebirthShow{
+    0% { opacity:0; transform:translate(-50%,-50%) scale(.6); }
+    10% { opacity:1; transform:translate(-50%,-50%) scale(1.05); }
+    60% { transform:translate(-50%,-50%) scale(1); opacity:1; }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(1.4); }
+  }
+
+  footer{margin-top:18px;text-align:center;color:rgba(230,240,255,0.65);font-size:13px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>💥 Clicker Game V9.2 — Particles & Rebirth</h1>
+      <div class="lead muted">Tema biru–ungu neon • Expert Upgrade • Gems • Rebirth</div>
+    </header>
+
+    <div class="status" aria-live="polite">
+      <div id="uiKoin" style="font-weight:800;font-size:18px">Koin: 0</div>
+      <div id="uiMore" class="muted">Power:1 • Auto:No • Rebirth:0 • Gems:0 • ×1.00</div>
+
+      <div class="top-controls">
+        <button class="btn" id="btnClick" onclick="klik(event)">💥 Klik</button>
+        <button class="btn ghost" onclick="resetGame()">🔄 Reset</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="panel">
+        <h3 style="margin-top:0">🎯 Permainan</h3>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div style="flex:1">
+            <div class="muted small">Klik untuk menghasilkan koin. Toko utama di sebelah kanan.</div>
+            <div style="margin-top:12px">
+              <div class="muted small">Power sekarang</div>
+              <div id="powerDisplay" style="font-weight:800;font-size:28px">1</div>
+            </div>
+          </div>
+          <div style="width:180px">
+            <button class="btn" id="uiBuyAuto" onclick="buyAuto()">🤖 Beli Auto</button>
+          </div>
+        </div>
+        <hr style="border:none;height:1px;background:linear-gradient(90deg,transparent,#ffffff12,transparent);margin:14px 0">
+        <div class="muted small">Auto click akan memberi koin tiap detik sesuai kekuatan auto yang dibeli.</div>
+      </div>
+
+      <div class="panel sm">
+        <h3 style="margin:0 0 8px 0">🛒 Toko Utama</h3>
+
+        <div class="row">
+          <div><div style="font-weight:700">⚡ Tambah Power +1</div><div class="muted small">Naik harga ×1.5</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="price" id="pricePower">50</div><button class="btn" onclick="buyPower()">Beli</button></div>
+        </div>
+
+        <div class="row">
+          <div><div style="font-weight:700">🔥 Super Upgrade +10</div><div class="muted small">Naik harga ×1.5</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="price" id="priceSuper">1000</div><button class="btn" onclick="buySuper()">Beli</button></div>
+        </div>
+
+        <div class="row">
+          <div><div style="font-weight:700">💥 Expert Upgrade +50</div><div class="muted small">Naik harga ×1.5</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="price" id="priceExpert">10000</div><button class="btn" onclick="buyExpert()">Beli</button></div>
+        </div>
+
+        <div class="row">
+          <div><div style="font-weight:700">🌟 Rebirth</div><div class="muted small">Reset toko utama — dapat gems (skala 2.5×)</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="price" id="priceRebirth">100000</div><button class="btn" onclick="doRebirth()">Rebirth</button></div>
+        </div>
+      </div>
+
+      <div class="panel sm">
+        <h3 style="margin:0 0 8px 0">💎 Toko Gems</h3>
+        <div class="muted small" style="margin-bottom:8px">Gems kamu: <span id="uiGems">0</span></div>
+
+        <div class="row">
+          <div><div style="font-weight:700">💠 Multiplier ×1.5</div><div class="muted small">Permanen</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="price" id="priceGem15">10</div><button class="btn" onclick="buyGem('1.5')">Beli</button></div>
+        </div>
+
+        <div class="row">
+          <div><div style="font-weight:700">💎 Multiplier ×2</div><div class="muted small">Permanen</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="price" id="priceGem2">10</div><button class="btn" onclick="buyGem('2')">Beli</button></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>💾 Auto-save aktif. Buka di Chrome untuk audio & penyimpanan penuh.</footer>
+  </div>
+
+  <!-- rebirth banner -->
+  <div id="rebirthBanner" class="rebirth-banner" aria-hidden="true"></div>
+
+  <!-- audio -->
+  <audio id="sClick" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg" preload="auto"></audio>
+  <audio id="sUpgrade" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg" preload="auto"></audio>
+
+<script>
+/* ===== Config & State ===== */
+const SAVE_KEY = "clicker_v92_save_v1";
+const BASE = {
+  power:1, pricePower:50, priceSuper:1000, priceExpert:10000, priceRebirth:100000, priceAuto:200,
+  baseGemsPerRebirth:10, gemsRebirthMultiplier:2.5
+};
+
+let koin=0, power=BASE.power, autoActive=false, autoPower=0, rebirthCount=0;
+let gems=0, gemMultiplier=1.0;
+let pricePower=BASE.pricePower, priceSuper=BASE.priceSuper, priceExpert=BASE.priceExpert, priceRebirth=BASE.priceRebirth, priceAuto=BASE.priceAuto;
+let priceGem15=10, priceGem2=10;
+
+/* ===== Migration & Load ===== */
+(function load(){
+  // migrate old keys if present (common older keys)
+  const oldKeys = ["clicker_v91_mobile","clicker_v9_save_v1","clicker_v8_final_save_v1","clicker_v8_final"];
+  for(const k of oldKeys){
+    if(!localStorage.getItem(SAVE_KEY) && localStorage.getItem(k)){
+      try{ localStorage.setItem(SAVE_KEY, localStorage.getItem(k)); }catch(e){}
+    }
+  }
+  const raw = localStorage.getItem(SAVE_KEY);
+  if(!raw) return;
+  try{
+    const d = JSON.parse(raw);
+    if(typeof d.koin==="number") koin = d.koin;
+    if(typeof d.power==="number") power = d.power;
+    if(typeof d.autoActive==="boolean") autoActive = d.autoActive;
+    if(typeof d.autoPower==="number") autoPower = d.autoPower;
+    if(typeof d.rebirthCount==="number") rebirthCount = d.rebirthCount;
+    if(typeof d.gems==="number") gems = d.gems;
+    if(typeof d.gemMultiplier==="number") gemMultiplier = d.gemMultiplier;
+    if(typeof d.pricePower==="number") pricePower = d.pricePower;
+    if(typeof d.priceSuper==="number") priceSuper = d.priceSuper;
+    if(typeof d.priceExpert==="number") priceExpert = d.priceExpert;
+    if(typeof d.priceRebirth==="number") priceRebirth = d.priceRebirth;
+    if(typeof d.priceGem15==="number") priceGem15 = d.priceGem15;
+    if(typeof d.priceGem2==="number") priceGem2 = d.priceGem2;
+    if(typeof d.priceAuto==="number") priceAuto = d.priceAuto;
+  }catch(e){ console.warn("Load failed", e); }
+})();
+
+/* ===== UI update ===== */
+function updateUI(){
+  uiKoin.innerText = "Koin: " + Math.floor(koin);
+  uiMore.innerText = `Power:${Math.floor(power)} • Auto:${autoActive ? autoPower + "/s" : "No"} • Rebirth:${rebirthCount} • Gems:${Math.floor(gems)} • ×${gemMultiplier.toFixed(2)}`;
+  powerDisplay.innerText = Math.floor(power);
+  pricePowerEl.textContent = pricePower;
+  priceSuperEl.textContent = priceSuper;
+  priceExpertEl.textContent = priceExpert;
+  priceRebirthEl.textContent = priceRebirth;
+  uiGems.textContent = Math.floor(gems);
+  priceGem15El.textContent = priceGem15;
+  priceGem2El.textContent = priceGem2;
+  uiBuyAuto.innerText = autoActive ? `✅ Auto (${autoPower}/s)` : `🤖 Beli Auto (${priceAuto})`;
+}
+
+/* ===== FX: particles + flash ===== */
+function play(id){
+  try{ const s=document.getElementById(id); s.currentTime = 0; s.play(); }catch(e){}
+}
+function makeParticle(x,y,txt,delay){
+  const el = document.createElement("div");
+  el.className = "particle";
+  el.style.left = (x + (Math.random()*40-20)) + "px";
+  el.style.top = (y + (Math.random()*20-10)) + "px";
+  el.style.fontSize = (12 + Math.random()*12) + "px";
+  el.textContent = txt;
+  if(delay) el.style.animationDelay = delay + "ms";
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 900 + (delay||0));
+}
+function makeFlash(x,y){
+  const f = document.createElement("div");
+  f.className = "flash";
+  f.style.left = (x - 12) + "px";
+  f.style.top = (y - 12) + "px";
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(), 450);
+}
+
+/* Combined particle+flash on click */
+function spawnClickFX(x,y,amount){
+  // blue flash
+  makeFlash(x,y);
+  // multiple coin particles
+  const pieces = 6;
+  for(let i=0;i<pieces;i++){
+    makeParticle(x + (Math.random()*30-15), y + (Math.random()*20-10), "💰", i*30);
+  }
+  // small numeric particles for amount
+  for(let i=0;i<3;i++){
+    makeParticle(x + (Math.random()*60-30), y + (Math.random()*30-15), "+"+Math.floor(amount/(i+1)), 60 + i*40);
+  }
+}
+
+/* ===== Actions (with save before UI update to keep labels accurate) ===== */
+function klik(ev){
+  const gain = power * gemMultiplier;
+  koin += gain;
+  play("sClick");
+  if(ev && ev.clientX) spawnClickFX(ev.clientX, ev.clientY, gain);
+  save(); updateUI();
+}
+
+function buyPower(){
+  if(koin < pricePower) return alert("Koin kurang!");
+  koin -= pricePower;
+  power += 1;
+  pricePower = Math.floor(pricePower * 1.5);
+  play("sUpgrade");
+  save(); updateUI();
+}
+
+function buySuper(){
+  if(koin < priceSuper) return alert("Koin kurang!");
+  koin -= priceSuper;
+  power += 10;
+  priceSuper = Math.floor(priceSuper * 1.5);
+  play("sUpgrade");
+  save(); updateUI();
+}
+
+function buyExpert(){
+  if(koin < priceExpert) return alert("Koin kurang!");
+  koin -= priceExpert;
+  power += 50;
+  priceExpert = Math.floor(priceExpert * 1.5);
+  play("sUpgrade");
+  save(); updateUI();
+}
+
+function buyAuto(){
+  if(autoActive) return alert("Auto sudah aktif!");
+  if(koin < priceAuto) return alert("Koin kurang!");
+  koin -= priceAuto;
+  autoActive = true;
+  autoPower = Math.max(1, Math.floor(power));
+  priceAuto = Math.floor(priceAuto * 2);
+  play("sUpgrade");
+  save(); updateUI();
+}
+
+/* Rebirth: award gems (scale 2.5^rebirthCount), reset main shop/prices to base, keep gem upgrades */
+function doRebirth(){
+  if(koin < priceRebirth) return alert("Koin kurang!");
+  if(!confirm("Rebirth: Reset toko utama & progres. Dapat gems tambahan. Lanjut?")) return;
+
+  const award = Math.floor(BASE.baseGemsPerRebirth * Math.pow(BASE.gemsRebirthMultiplier, rebirthCount));
+  gems += award;
+  rebirthCount += 1;
+
+  // reset progression & main shop prices to base
+  koin = 0; power = BASE.power; autoActive = false; autoPower = 0;
+  pricePower = BASE.pricePower; priceSuper = BASE.priceSuper; priceExpert = BASE.priceExpert; priceAuto = BASE.priceAuto;
+
+  // priceRebirth increases progressive ×1.5
+  priceRebirth = Math.floor(priceRebirth * 1.5);
+
+  // show banner
+  showRebirthBanner(rebirthCount, award);
+
+  play("sUpgrade");
+  save(); updateUI();
+}
+
+/* Gems shop purchases */
+function buyGem(type){
+  if(type === '1.5'){
+    if(gems < priceGem15) return alert("Gems kurang!");
+    gems -= priceGem15;
+    gemMultiplier *= 1.5;
+    priceGem15 = Math.floor(priceGem15 * 1.5);
+    play("sUpgrade");
+    save(); updateUI();
+  } else if(type === '2'){
+    if(gems < priceGem2) return alert("Gems kurang!");
+    gems -= priceGem2;
+    gemMultiplier *= 2;
+    priceGem2 = Math.floor(priceGem2 * 1.5);
+    play("sUpgrade");
+    save(); updateUI();
+  }
+}
+
+/* Auto tick */
+setInterval(()=>{
+  if(autoActive){
+    const gain = autoPower * gemMultiplier;
+    koin += gain;
+    // spawn small particle near top-right to indicate auto tick (non-blocking)
+    save(); updateUI();
+  }
+}, 1000);
+
+/* ===== Rebirth banner animation ===== */
+function showRebirthBanner(count, award){
+  const b = document.getElementById("rebirthBanner");
+  b.innerHTML = `🎉 Selamat! Rebirth ke-${count}<br>+${award} Gems`;
+  b.classList.remove("show");
+  void b.offsetWidth; // force reflow
+  b.classList.add("show");
+}
+
+/* ===== Save/Load ===== */
+function save(){
+  const data = {
+    koin, power, autoActive, autoPower, rebirthCount, gems, gemMultiplier,
+    pricePower, priceSuper, priceExpert, priceRebirth, priceAuto, priceGem15, priceGem2
+  };
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }catch(e){ console.warn("save err", e); }
+}
+let saver = null;
+function scheduleSave(){
+  if(saver) clearTimeout(saver);
+  saver = setTimeout(save, 700);
+}
+setInterval(save, 20000);
+window.addEventListener("beforeunload", save);
+
+/* ===== Reset game ===== */
+function resetGame(){
+  if(!confirm("Hapus semua data dan kembali awal?")) return;
+  localStorage.removeItem(SAVE_KEY);
+  koin=0; power=BASE.power; autoActive=false; autoPower=0; rebirthCount=0; gems=0; gemMultiplier=1;
+  pricePower=BASE.pricePower; priceSuper=BASE.priceSuper; priceExpert=BASE.priceExpert; priceRebirth=BASE.priceRebirth; priceAuto=BASE.priceAuto;
+  priceGem15=10; priceGem2=10;
+  updateUI(); save();
+}
+
+/* ===== Init UI elements references ===== */
+const uiKoin = document.getElementById("uiKoin");
+const uiMore = document.getElementById("uiMore");
+const uiGems = document.getElementById("uiGems");
+const powerDisplay = document.getElementById("powerDisplay");
+const pricePowerEl = document.getElementById("pricePower");
+const priceSuperEl = document.getElementById("priceSuper");
+const priceExpertEl = document.getElementById("priceExpert");
+const priceRebirthEl = document.getElementById("priceRebirth");
+const priceGem15El = document.getElementById("priceGem15");
+const priceGem2El = document.getElementById("priceGem2");
+const uiBuyAuto = document.getElementById("uiBuyAuto");
+
+/* Load then update UI */
+updateUI();
+
+</script>
+</body>
+</html>
